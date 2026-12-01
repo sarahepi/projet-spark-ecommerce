@@ -1,0 +1,2 @@
+ca_total,nb_commandes,nb_clients,nb_produits,nb_pays,quantite_totale,panier_moyen,articles_par_commande,taux_annulation_pct,montant_annule_marchandises,ca_moyen_par_client
+19063026.36,39263,5839,4716,43,10801372,485.52,275.1,15.46,716425.97,2823.73

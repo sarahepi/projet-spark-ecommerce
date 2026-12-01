@@ -1,0 +1,21 @@
+# Données brutes (volumineuses, téléchargeables depuis l'UCI)
+data/raw/
+# Parquet régénérable par src/00_convert.py
+data/processed/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Binaires Windows (winutils) : à télécharger, voir README
+tools/
+
+# Fichiers techniques écrits par Spark à côté des résultats
+*.crc
+_SUCCESS

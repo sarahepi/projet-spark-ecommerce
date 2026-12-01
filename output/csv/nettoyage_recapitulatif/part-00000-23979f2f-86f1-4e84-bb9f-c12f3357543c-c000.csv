@@ -1,0 +1,12 @@
+etape,lignes_avant,lignes_retirees,lignes_apres,justification
+0. Données brutes,1067371,0,1067371,2 feuilles Excel concaténées
+"1. Normalisation (trim, StockCode en majuscules)",1067371,0,1067371,Aucune suppression : uniformise les chaînes avant la recherche de doublons
+2. Suppression des doublons exacts,1067371,34335,1033036,Lignes identiques sur les 8 colonnes : chevauchement des 2 feuilles + double saisie
+3. Isolement des factures annulées (C),1033036,19104,1013932,Annulations sauvegardées à part (df_annulations) et exclues des KPI de vente
+4. Description manquante,1013932,4275,1009657,"Toutes à prix 0 et sans client : mouvements de stock, pas des ventes"
+5. Quantité <= 0,1009657,760,1008897,"Ajustements d'inventaire (damaged, lost...), pas des ventes"
+6. Prix <= 0,1008897,984,1007913,Articles offerts / corrections (prix 0) et ajustements comptables (prix < 0)
+7. Codes non commerciaux,1007913,4573,1003340,"Frais de port, commissions, ajustements, tests, bons cadeaux : pas des marchandises"
+8. Ventes annulées à l'identique,1003340,5989,997351,"Vente annulée ensuite (exactement, ou manuellement « M » dans l'heure) : CA réel nul"
+9. Ajout de Revenue = Quantity x Price,997351,0,997351,Aucune suppression
+10. Customer ID manquant (base clients / RFM uniquement),997351,226761,770590,Conservées pour le CA global ; exclues uniquement des analyses clients (RFM)

@@ -1,0 +1,98 @@
+# Environnement reproductible : HDFS (namenode + datanode) + Spark standalone (master + worker) + JupyterLab
+#
+#   docker compose up -d --build
+#   Interfaces : HDFS http://localhost:9870 | Spark master http://localhost:8090
+#                Jupyter http://localhost:8888 | Spark UI de l'application http://localhost:4040
+#
+# Dimensionné pour une machine modeste (~4 Go alloués à Docker).
+
+x-spark-image: &spark-image
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: spark-ecommerce:4.0.4
+
+services:
+  # ------------------------------------------------------------------ HDFS
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: namenode
+    hostname: namenode
+    environment:
+      - CLUSTER_NAME=online-retail
+    env_file: docker/hadoop.env
+    ports:
+      - "9870:9870"   # interface web HDFS
+      - "9000:9000"   # RPC HDFS
+    volumes:
+      - hdfs_namenode:/hadoop/dfs/name
+      - ./data:/data-host:ro   # données locales visibles pour « hdfs dfs -put »
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode
+    hostname: datanode
+    environment:
+      - SERVICE_PRECONDITION=namenode:9870
+    env_file: docker/hadoop.env
+    ports:
+      - "9864:9864"   # interface web du datanode
+    volumes:
+      - hdfs_datanode:/hadoop/dfs/data
+    depends_on:
+      - namenode
+
+  # ------------------------------------------------------------------ Spark
+  spark-master:
+    <<: *spark-image
+    container_name: spark-master
+    hostname: spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    ports:
+      # Interface web du master : port hôte 8090 (8080 est souvent pris, ex. Oracle XE)
+      - "${SPARK_MASTER_UI_PORT:-8090}:8080"
+      - "7077:7077"   # port du cluster
+
+  spark-worker:
+    <<: *spark-image
+    container_name: spark-worker
+    hostname: spark-worker
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    environment:
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=1536m
+    ports:
+      - "8081:8081"
+    volumes:
+      # Même chemin que dans jupyter : les executors écrivent output/ au même endroit
+      - .:/home/projet
+    depends_on:
+      - spark-master
+
+  # ------------------------------------------------------------------ Driver / notebook
+  jupyter:
+    <<: *spark-image
+    container_name: jupyter
+    hostname: jupyter
+    command: >
+      jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
+      --ServerApp.token='' --ServerApp.root_dir=/home/projet
+    environment:
+      - SPARK_MASTER=spark://spark-master:7077
+      - USE_HDFS=1
+      - HDFS_URL=hdfs://namenode:9000
+      - SPARK_DRIVER_MEMORY=1g
+      - HOME=/tmp            # l'utilisateur « spark » n'a pas de home inscriptible
+      - PYTHONIOENCODING=utf-8
+    ports:
+      - "8888:8888"
+      - "4040:4040"   # Spark UI de l'application en cours
+    volumes:
+      - .:/home/projet
+    depends_on:
+      - spark-master
+      - namenode
+
+volumes:
+  hdfs_namenode:
+  hdfs_datanode:
